@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18181b">
+<title>Kontrol Palet Hanwa - Mobile</title>
+<style>
+:root{--bg:#18181b;--c1:#27272a;--c2:#3f3f46;--tx:#f4f4f5;--mu:#a1a1aa;--g:#22c55e;--or:#f97316;--rd:#f87171;--bl:#60a5fa;--pk:#f472b6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--g);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;color:var(--g);line-height:1.2}
+header small{color:var(--mu);font-size:11px;display:block}
+.sp{flex:1;min-width:0}
+.ib{background:var(--c1);border:1px solid var(--c2);color:var(--tx);border-radius:10px;width:38px;height:38px;font-size:18px}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c1);border-top:1px solid var(--c2);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;background:none;border:0;color:var(--mu);padding:8px 2px;font-size:11px}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--g);font-weight:700}
+.card{background:var(--c1);border-radius:12px;padding:12px;margin-bottom:10px;border-left:4px solid var(--c2)}
+.mu{color:var(--mu)}.mono{font-family:monospace}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+input,select{width:100%;background:var(--c2);border:1px solid #52525b;color:var(--tx);border-radius:10px;padding:11px;font-size:16px}
+.btn{border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;background:var(--g);color:#052e16;width:100%}
+.btn.gh{background:var(--c2);color:var(--tx)}
+.btn:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.id{background:var(--bg);border:1px solid var(--g);border-radius:10px;padding:7px 6px;text-align:center;font-family:monospace;font-weight:700;font-size:13px}
+.id small{display:block;font:10px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.id.sel{background:var(--g);color:#052e16}
+.id.sel small{color:#052e16!important}
+.mt{display:grid;gap:6px;margin-top:8px}
+.m{background:var(--bg);border-radius:8px;padding:6px;text-align:center}
+.m b{display:block;font-size:20px}.m small{font-size:10px;color:var(--mu)}
+.g{color:#34d399}.or{color:var(--or)}.rd{color:var(--rd)}.gy{color:#71717a}.pk{color:var(--pk)}.bl{color:var(--bl)}
+.bd{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--c2);white-space:nowrap}
+.tag{background:var(--g);color:#052e16;display:inline-block;margin:0 4px 4px 0;font-size:13px;padding:4px 9px}
+.ov{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-end}
+.sh{background:var(--c1);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.ts{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:12px;border-radius:10px;z-index:60;font-weight:600;color:#fff}
+.ch{height:260px;position:relative}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(() => {
+'use strict';
+// ===== KONFIGURASI (sama dengan aplikasi desktop) =====
+const ID = '1YiIDIa0Ysi-O0k4askOtd8Qf66KnQuJxlLMngDlqM1A';
+const API = 'https://script.google.com/macros/s/AKfycbwiq9RP1jZykmw8a4W1PNgoUgfekOxCkAiHhnLtzFX8YB1I8TTPnzgkhNYQZH6I-MZJ/exec';
+const U = (s, r) => `https://docs.google.com/spreadsheets/d/${ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(s)}&range=${r}`;
+const URLS = { master: U('MASTER PALET', 'A:H'), stock: U('Ringkasan Stok Palet', 'A:H'), log: U('Log Transaksi Palet Batch', 'A:Z'), user: U('Usercontrol', 'A:C') };
+const PAGES = [['stock', '📦', 'Stock'], ['trans', '🔄', 'Transaksi'], ['dash', '📊', 'Analitik'], ['hist', '🕘', 'Histori']];
+const TITLES = { stock: 'Stock Palet', trans: 'Transaksi Palet', dash: 'Dashboard Analitik', hist: 'Histori Palet' };
+
+// ===== UTIL =====
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mem = {};
+const st = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } },
+  del: k => { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
+};
+let user = null, page = 'stock', nav = 0, charts = [];
+const cache = {};
+
+async function sheet(url) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+  try {
+    const r = await fetch(url + '&_=' + Date.now(), { signal: ac.signal });
+    if (!r.ok) throw Error('Status ' + r.status);
+    const x = await r.text(), j = JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1));
+    if (j.status !== 'ok') throw Error(j.errors ? j.errors[0].message : 'Query error');
+    const cols = j.table.cols.map((c, i) => ({ i, l: (c.label || c.id || '').toUpperCase().trim() })).filter(c => c.l);
+    return {
+      headers: cols.map(c => c.l),
+      data: j.table.rows.map(r => { const o = {}; cols.forEach(c => { const v = r.c[c.i]; o[c.l] = v ? ((v.f || v.v) ?? '') : ''; }); return o; })
+    };
+  } catch (e) { throw e.name === 'AbortError' ? Error('Koneksi timeout') : e; }
+  finally { clearTimeout(t); }
+}
+const load = async (k, f) => {
+  const c = cache[k];
+  if (!f && c && Date.now() - c.t < 90000) return c;
+  return cache[k] = { t: Date.now(), ...await sheet(URLS[k]) };
+};
+const status = t => { const e = $('#st'); if (e) e.textContent = t; };
+const view = () => $('#v');
+const loading = () => view().innerHTML = '<p class="mu" style="text-align:center;padding:40px 0">Memuat data...</p>';
+const err = (e, retry) => { view().innerHTML = `<div class="card" style="border-color:var(--rd)">Gagal memuat data: ${esc(e.message)}<br><br><button class="btn" id="rt">Coba lagi</button></div>`; $('#rt').onclick = retry; status('Gagal memuat'); };
+function toast(m, ok) { const e = document.createElement('div'); e.className = 'ts'; e.style.background = ok ? '#166534' : '#991b1b'; e.textContent = m; document.body.appendChild(e); setTimeout(() => e.remove(), 3500); }
+function sheetUI(html) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<div class="sh">${html}</div>`; document.body.appendChild(o);
+    o.onclick = e => { const b = e.target.closest('[data-r]'); if (b || e.target === o) { o.remove(); res(b ? b.dataset.r : ''); } };
+  });
+}
+const sc = (s, l) => { s = String(s).toUpperCase().trim(); l = String(l).toUpperCase().trim();
+  return s === 'KOSONG' && l === 'AREA PALET' ? 'g' : s === 'TERISI' && (l === 'AREA PRODUCT' || l === 'GUDANG') ? 'or' : s === 'TERISI' && l === 'CUSTOMER' ? 'rd' : s === 'DISPOSAL' ? 'gy' : s === 'HILANG' ? 'pk' : ''; };
+const disposed = x => String(x['STATUS'] || '').trim().toUpperCase() === 'DISPOSAL';
+
+// ===== LOGIN / SHELL =====
+function loginView() {
+  $('#app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;padding:16px"><form class="card" id="lf" style="width:100%;border-left:0;border-top:4px solid var(--g);padding:20px"><h2 style="margin:0 0 4px;color:var(--g)">Control Palet</h2><p class="mu" style="margin:0 0 8px">HSSI 0293 · Versi HP</p><label>Username</label><input id="lu" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><p id="le" class="rd" style="min-height:22px"></p><button class="btn" id="lb">Login</button></form></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    const b = $('#lb'), u = $('#lu').value.trim(), p = $('#lp').value.trim();
+    b.disabled = true; b.textContent = 'Memverifikasi...'; $('#le').textContent = '';
+    try {
+      const r = await sheet(URLS.user), H = r.headers;
+      if (H.length < 3) throw Error('Format sheet Usercontrol salah');
+      const f = r.data.find(x => String(x[H[0]] || '').trim() === u && String(x[H[1]] || '').trim() === p);
+      if (!f) $('#le').textContent = 'Username atau Password salah.';
+      else { user = { username: String(f[H[0]]).trim(), role: String(f[H[2]] || 'User').trim() }; st.set('pm_user', JSON.stringify(user)); start(); return; }
+    } catch (x) { $('#le').textContent = 'Gagal terhubung: ' + x.message; }
+    b.disabled = false; b.textContent = 'Login';
+  };
+}
+function start() {
+  $('#app').innerHTML = `<header><div class="sp"><h1 id="tt"></h1><small id="st"></small></div><small style="text-align:right;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 ${esc(user.username)}</small><button class="ib" id="rf">⟳</button><button class="ib" id="lo">⎋</button></header><main id="v"></main><nav>${PAGES.map(([k, i, l]) => `<button data-p="${k}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
+  document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go(b.dataset.p); };
+  $('#rf').onclick = () => go(page, true);
+  $('#lo').onclick = async () => {
+    if (await sheetUI('<h3 style="margin:0 0 12px">Logout dari aplikasi?</h3><button class="btn" data-r="y">Ya, Logout</button><button class="btn gh" data-r="" style="margin-top:8px">Batal</button>') !== 'y') return;
+    st.del('pm_user'); st.del('pm_page'); user = null; for (const k in cache) delete cache[k]; loginView();
+  };
+  const p = st.get('pm_page'); go(PAGES.some(x => x[0] === p) ? p : 'stock');
+}
+function go(p, f) {
+  page = p; st.set('pm_page', p); const tok = ++nav;
+  charts.forEach(c => c.destroy()); charts = [];
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  $('#tt').textContent = TITLES[p]; window.scrollTo(0, 0);
+  ({ stock: pgStock, trans: pgTrans, dash: pgDash, hist: pgHist })[p](f, tok);
+}
+
+// ===== 1. STOCK PALET =====
+async function pgStock(f, tok) {
+  loading(); status('Memuat...');
+  let r; try { r = await load('stock', f); } catch (e) { return tok === nav && err(e, () => go('stock', true)); }
+  if (tok !== nav) return;
+  const H = r.headers, mt = h => /TOTAL|KOSONG|TERISI DI HANWA|DI LUAR PABRIK/.test(h), ti = H.findIndex(h => h.includes('TOTAL'));
+  let tot = 0; if (ti >= 0) r.data.forEach(x => tot += parseFloat(String(x[H[ti]]).replace(/[^0-9.,]/g, '').replace(',', '.') || 0) || 0);
+  const cls = h => h.includes('KOSONG') ? 'g' : h.includes('TERISI DI HANWA') ? 'or' : h.includes('DI LUAR PABRIK') ? 'rd' : '';
+  const txt = H.filter(h => !mt(h)), met = H.filter(mt), cols = met.length === 4 ? 2 : Math.min(met.length, 3) || 1;
+  view().innerHTML = `<div class="card" style="border-color:var(--g)"><small class="mu">TOTAL PALET HANWA</small><div style="font-size:38px;font-weight:800" class="g">${tot.toLocaleString('id-ID')}</div></div><input id="q" placeholder="Cari nama / size palet..."><div id="ls" style="margin-top:10px"></div>`;
+  const draw = () => {
+    const q = $('#q').value.toUpperCase().trim(), rows = r.data.filter(x => !q || Object.values(x).join(' ').toUpperCase().includes(q));
+    $('#ls').innerHTML = rows.map(x => `<div class="card"><b>${esc(x[txt[0]] || '-')}</b>${txt.length > 1 ? ` <span class="mu">${txt.slice(1).map(h => esc(x[h] || '-')).join(' · ')}</span>` : ''}<div class="mt" style="grid-template-columns:repeat(${cols},1fr)">${met.map(h => `<div class="m"><b class="${cls(h)}">${esc(x[h] || '-')}</b><small>${esc(h)}</small></div>`).join('')}</div></div>`).join('') || '<p class="mu">Data tidak ditemukan.</p>';
+  };
+  $('#q').oninput = draw; draw(); status(r.data.length + ' baris ringkasan');
+}
+
+// ===== 2. TRANSAKSI PALET =====
+const today = () => { const d = new Date(), p = v => String(v).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+let T = { nama: '', size: '', tgl: '', jenis: '', driver: '', kond: '', q: '', sel: [] };
+const opts = (a, v, ph) => `<option value="" disabled ${v ? '' : 'selected'}>${ph}</option>` + a.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${val === v ? 'selected' : ''}>${esc(lab)}</option>`; }).join('');
+
+async function pgTrans(f, tok) {
+  loading(); status('Memuat...');
+  let r; try { r = await load('master', f); } catch (e) { return tok === nav && err(e, () => go('trans', true)); }
+  if (tok !== nav) return;
+  const M = r.data.filter(x => !disposed(x)); if (!T.tgl) T.tgl = today();
+  const names = [...new Set(M.map(x => String(x['NAMA PALET']).trim()).filter(Boolean))];
+  view().innerHTML = `<div class="card">
+<label>Nama Palet *</label><select id="fn">${opts(names, T.nama, 'Pilih Nama Palet')}</select>
+<label>Size Palet *</label><select id="fs"></select>
+<label>Tanggal Transaksi *</label><input type="date" id="fd" value="${T.tgl}">
+<label>Jenis Transaksi *</label><select id="fj">${opts([['DIGUNAKAN PRODUKSI', 'Digunakan Produksi'], ['KELUAR HANWA', 'Keluar Hanwa (Pengiriman)'], ['MASUK HANWA', 'Masuk Hanwa (Penerimaan)']], T.jenis, 'Pilih Jenis Transaksi')}</select>
+<label>Nama Driver (opsional)</label><input id="fv" value="${esc(T.driver)}" placeholder="Nama driver...">
+<label>Kondisi Palet *</label><select id="fk">${opts(['Baik', 'Rusak Ringan', 'Rusak Berat'], T.kond, 'Pilih Kondisi')}</select></div>
+<div class="card"><b>Pilih ID Palet</b> <span class="g" id="cn"></span><input id="fq" placeholder="Cari ID palet..." style="margin:8px 0" value="${esc(T.q)}"><div class="grid" id="ids"></div></div>
+<div class="card"><b>ID yang akan diproses</b><div id="sl" style="margin-top:6px"></div></div>
+<button class="btn" id="sb"></button>`;
+  const rs = () => { const a = [...new Set(M.filter(x => String(x['NAMA PALET']).trim() === T.nama).map(x => String(x['SIZE']).trim()).filter(Boolean))]; $('#fs').innerHTML = opts(a, T.size, T.nama ? 'Pilih Size Palet' : 'Pilih Nama Palet dulu'); $('#fs').disabled = !T.nama; };
+  const ri = () => {
+    const q = T.q.toUpperCase().trim();
+    const L = M.filter(x => T.nama && T.size && String(x['NAMA PALET']).trim() === T.nama && String(x['SIZE']).trim() === T.size && x['ID PALET'] && (!q || String(x['ID PALET']).toUpperCase().includes(q)));
+    $('#ids').innerHTML = L.map(x => { const id = x['ID PALET']; return `<div class="id ${T.sel.includes(id) ? 'sel' : ''}" data-id="${esc(id)}">${esc(id)}<small class="${sc(x['STATUS'], x['LOKASI'])}">${esc(x['STATUS'] || '-')}</small><small class="mu">${esc(x['LOKASI'] || '-')}</small></div>`; }).join('')
+      || `<p class="mu" style="grid-column:1/-1;margin:0">${T.nama && T.size ? 'ID Palet tidak ditemukan.' : 'Pilih Nama & Size Palet dulu.'}</p>`;
+  };
+  const rl = () => { $('#cn').textContent = `(${T.sel.length} dipilih)`; $('#sl').innerHTML = T.sel.map(id => `<span class="bd tag" data-x="${esc(id)}">${esc(id)} ✕</span>`).join('') || '<span class="mu">Belum ada palet dipilih.</span>'; $('#sb').textContent = `Kirim Transaksi (${T.sel.length} Palet)`; };
+  $('#fn').onchange = e => { T.nama = e.target.value; T.size = ''; T.sel = []; rs(); ri(); rl(); };
+  $('#fs').onchange = e => { T.size = e.target.value; T.sel = []; ri(); rl(); };
+  $('#fd').onchange = e => T.tgl = e.target.value;
+  $('#fj').onchange = e => T.jenis = e.target.value;
+  $('#fk').onchange = e => T.kond = e.target.value;
+  $('#fv').oninput = e => T.driver = e.target.value;
+  $('#fq').oninput = e => { T.q = e.target.value; ri(); };
+  $('#ids').onclick = e => { const c = e.target.closest('[data-id]'); if (!c) return; const id = c.dataset.id, i = T.sel.indexOf(id); i > -1 ? T.sel.splice(i, 1) : T.sel.push(id); c.classList.toggle('sel', i < 0); rl(); };
+  $('#sl').onclick = e => { const c = e.target.closest('[data-x]'); if (!c) return; T.sel = T.sel.filter(i => i !== c.dataset.x); ri(); rl(); };
+  $('#sb').onclick = submitTrans;
+  rs(); ri(); rl(); status(M.length + ' palet aktif');
+}
+
+async function submitTrans() {
+  const miss = !T.nama ? 'Nama Palet' : !T.size ? 'Size Palet' : !T.tgl ? 'Tanggal' : !T.jenis ? 'Jenis Transaksi' : !T.kond ? 'Kondisi Palet' : '';
+  if (miss) return toast('Lengkapi dulu: ' + miss);
+  if (!T.sel.length) return toast('Pilih minimal satu ID Palet.');
+  const ok = await sheetUI(`<h3 style="margin:0 0 8px;color:var(--g)">Konfirmasi Transaksi</h3><p class="mu" style="margin:0 0 14px">${esc(T.jenis)}<br>${esc(T.nama)} · ${esc(T.size)} · ${esc(T.tgl)}<br>Kondisi: ${esc(T.kond)}${T.driver.trim() ? '<br>Driver: ' + esc(T.driver.trim()) : ''}<br><b style="color:var(--tx)">${T.sel.length} palet:</b> ${esc(T.sel.join(', '))}</p><button class="btn" data-r="y">Ya, Kirim</button><button class="btn gh" data-r="" style="margin-top:8px">Batal</button>`);
+  if (ok !== 'y') return;
+  const b = $('#sb'); if (b) { b.disabled = true; b.textContent = 'Mengirim...'; }
+  const n = new Date(), p = v => String(v).padStart(2, '0'), u = user.username;
+  // Payload sama persis dengan aplikasi desktop (GAS tidak diubah)
+  const tx = { 'Nama Palet': T.nama, 'Size': T.size, 'Tanggal Transaksi': T.tgl, 'Jenis Transaksi': T.jenis, 'ID Palet': T.sel.join(','), 'Jumlah Palet': T.sel.length,
+    'Jam Transaksi': `${p(n.getHours())}.${p(n.getMinutes())}.${p(n.getSeconds())}`, 'Keterangan': T.kond, 'USERNAME': u, 'Username': u, 'username': u, 'Submitted By': u, 'Driver': T.driver.trim() };
+  try {
+    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ sheetName: 'Log Transaksi Palet Batch', transactions: [tx], submittedBy: u, timestamp: n.toLocaleString('id-ID') }) });
+    await new Promise(r => setTimeout(r, 1500));
+    toast('✅ Transaksi tercatat (' + T.sel.length + ' palet)', 1);
+    T = { nama: '', size: '', tgl: today(), jenis: '', driver: '', kond: '', q: '', sel: [] };
+    delete cache.master; delete cache.stock; delete cache.log;
+    if (page === 'trans') go('trans');
+  } catch (e) {
+    toast('❌ Gagal mengirim: ' + e.message);
+    const b2 = $('#sb'); if (b2) { b2.disabled = false; b2.textContent = `Kirim Transaksi (${T.sel.length} Palet)`; }
+  }
+}
+
+// ===== 3. DASHBOARD ANALITIK =====
+async function pgDash(f, tok) {
+  loading(); status('Memuat grafik...');
+  let m, l; try { [m, l] = await Promise.all([load('master', f), load('log', f)]); } catch (e) { return tok === nav && err(e, () => go('dash', true)); }
+  if (tok !== nav) return;
+  if (typeof Chart === 'undefined') { view().innerHTML = '<div class="card" style="border-color:var(--rd)">Library grafik gagal dimuat. Periksa koneksi internet lalu tekan ⟳.</div>'; return; }
+  view().innerHTML = ['Analisis Lama Palet di Customer', 'Kondisi Palet (Master)', 'Pergerakan Palet Bulan Ini'].map((t, i) => `<div class="card"><b>${t}</b><div class="ch" style="margin-top:8px"><canvas id="c${i}"></canvas></div></div>`).join('');
+  Chart.defaults.color = '#e4e4e7'; Chart.defaults.font.size = 11;
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const brk = o => { const a = Object.entries(o).sort((x, y) => y[1] - x[1]); return ['RINCIAN SIZE:', ...(a.length ? a.map(([s, c]) => `• ${s}: ${c}`) : ['Tidak ada data'])]; };
+  const sc2 = { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#ffffff14' } }, x: { grid: { display: false } } };
+  const mk = (i, cfg) => charts.push(new Chart($('#c' + i), cfg));
+  const now = new Date();
+  // a) Aging di customer (TANGGAL UPDATE format M/D/YYYY, sama dengan desktop)
+  const dt = s => { s = String(s || ''); const g = s.match(/^Date\((\d+),\s*(\d+),\s*(\d+)/); if (g) return new Date(+g[1], +g[2], +g[3]); const p = s.split(/[ ,]/)[0].split('/'); return p.length === 3 ? new Date(p[2], p[0] - 1, p[1]) : null; };
+  const bins = { '0-10 Hari': {}, '11-20 Hari': {}, '21-30 Hari': {}, '> 30 Hari': {} };
+  m.data.forEach(x => {
+    if (String(x['LOKASI'] || '').toUpperCase() !== 'CUSTOMER') return;
+    const d = dt(x['TANGGAL UPDATE']); if (!d || isNaN(d)) return;
+    const n = Math.ceil(Math.abs(now - d) / 864e5), k = n <= 10 ? '0-10 Hari' : n <= 20 ? '11-20 Hari' : n <= 30 ? '21-30 Hari' : '> 30 Hari', s = x['SIZE'] || 'Unknown';
+    bins[k][s] = (bins[k][s] || 0) + 1;
+  });
+  const bk = Object.keys(bins);
+  mk(0, { type: 'bar', data: { labels: bk, datasets: [{ data: bk.map(k => sum(bins[k])), backgroundColor: ['#4bc0c099', '#36a2eb99', '#ffce5699', '#ff638499'] }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: sc2, plugins: { legend: { display: false }, tooltip: { callbacks: { afterBody: c => brk(bins[c[0].label]) } } } } });
+  // b) Kondisi palet (tanpa palet disposal)
+  const cd = { 'Baik': {}, 'Rusak Ringan': {}, 'Rusak Berat': {}, 'Lainnya': {} };
+  m.data.forEach(x => { if (disposed(x)) return; const k = String(x['KONDISI'] || x['KETERANGAN'] || '').trim(), kk = cd[k] ? k : 'Lainnya', s = x['SIZE'] || 'Unknown'; cd[kk][s] = (cd[kk][s] || 0) + 1; });
+  const ck = Object.keys(cd);
+  mk(1, { type: 'pie', data: { labels: ck, datasets: [{ data: ck.map(k => sum(cd[k])), backgroundColor: ['#4bc0c0aa', '#ffce56aa', '#ff6384aa', '#9966ffaa'] }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { afterBody: c => brk(cd[c[0].label]) } } } } });
+  // c) Pergerakan bulan berjalan
+  const y = now.getFullYear(), mo = now.getMonth(), dim = new Date(y, mo + 1, 0).getDate();
+  const mi = Array.from({ length: dim }, () => ({})), ko = Array.from({ length: dim }, () => ({}));
+  const dv = s => { s = String(s || ''); const g = s.match(/^Date\((\d+),\s*(\d+),\s*(\d+)/); return g ? new Date(+g[1], +g[2], +g[3]) : new Date(s); };
+  l.data.forEach(x => {
+    const j = String(x['JENIS TRANSAKSI'] || '').toUpperCase(), t = j === 'MASUK HANWA' ? mi : j === 'KELUAR HANWA' ? ko : null; if (!t) return;
+    const d = dv(x['TANGGAL TRANSAKSI']); if (isNaN(d) || d.getMonth() !== mo || d.getFullYear() !== y) return;
+    const s = x['SIZE'] || 'Unknown', o = t[d.getDate() - 1]; o[s] = (o[s] || 0) + (parseInt(x['JUMLAH PALET'], 10) || 0);
+  });
+  mk(2, { type: 'line', data: { labels: Array.from({ length: dim }, (_, i) => String(i + 1)), datasets: [
+      { label: 'Masuk Hanwa', data: mi.map(o => sum(o)), borderColor: '#4bc0c0', backgroundColor: '#4bc0c033', fill: true, tension: .2 },
+      { label: 'Keluar Hanwa', data: ko.map(o => sum(o)), borderColor: '#ff6384', backgroundColor: '#ff638433', fill: true, tension: .2 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: sc2, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: {
+      title: c => 'Tanggal ' + c[0].label + '/' + (mo + 1),
+      afterBody: c => c.flatMap(i => { const o = (i.datasetIndex ? ko : mi)[i.dataIndex]; return Object.keys(o).length ? [i.dataset.label + ':', ...Object.entries(o).map(([s, v]) => '  • ' + s + ': ' + v)] : []; }) } } } } });
+  status('Grafik siap · ' + now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }));
+}
+
+// ===== 4. HISTORI PALET =====
+let HQ = '', HJ = '', HN = 40;
+async function pgHist(f, tok) {
+  loading(); status('Memuat...');
+  let r; try { r = await load('log', f); } catch (e) { return tok === nav && err(e, () => go('hist', true)); }
+  if (tok !== nav) return;
+  const D = [...r.data].reverse(); // terbaru di atas
+  const main = ['ID PALET', 'NAMA PALET', 'SIZE', 'TANGGAL TRANSAKSI', 'JENIS TRANSAKSI', 'JUMLAH PALET', 'JAM TRANSAKSI', 'STATUS', 'LOKASI'], extra = r.headers.filter(h => !main.includes(h));
+  const jn = [...new Set(D.map(x => x['JENIS TRANSAKSI']).filter(Boolean))];
+  const bc = { g: '#22c55e', rd: '#f87171', or: '#f97316', bl: '#60a5fa', gy: '#71717a' };
+  const jc = j => { j = String(j).toUpperCase(); return j.startsWith('MASUK') ? 'g' : j.startsWith('KELUAR') ? 'rd' : j.startsWith('DIGUNAKAN') ? 'or' : j.includes('KOREKSI') ? 'bl' : 'gy'; };
+  view().innerHTML = `<input id="hq" placeholder="Cari ID Palet / nama / driver..." value="${esc(HQ)}"><select id="hj" style="margin-top:8px"><option value="">Semua jenis transaksi</option>${jn.map(j => `<option ${j === HJ ? 'selected' : ''}>${esc(j)}</option>`).join('')}</select><p class="mu" id="hc" style="margin:8px 2px"></p><div id="hl"></div><button class="btn gh" id="hm" style="display:none">Muat lebih banyak</button>`;
+  const draw = () => {
+    const q = HQ.toUpperCase().trim(), L = D.filter(x => (!HJ || x['JENIS TRANSAKSI'] === HJ) && (!q || Object.values(x).join(' ').toUpperCase().includes(q)));
+    $('#hc').textContent = `${Math.min(HN, L.length)} dari ${L.length} log`;
+    $('#hl').innerHTML = L.slice(0, HN).map(x => { const c = jc(x['JENIS TRANSAKSI']); const ex = extra.filter(h => x[h]).map(h => `${esc(h)}: ${esc(x[h])}`).join(' · ');
+      return `<div class="card" style="border-color:${bc[c]}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b class="mono">${esc(x['ID PALET'] || '-')}</b><span class="bd ${c}">${esc(x['JENIS TRANSAKSI'] || '-')}</span></div><div class="mu">${esc(x['NAMA PALET'] || '-')} · ${esc(x['SIZE'] || '-')}</div><div style="font-size:13px">${esc(x['TANGGAL TRANSAKSI'] || '-')} ${esc(x['JAM TRANSAKSI'] || '')}</div><div style="font-size:13px"><span class="${sc(x['STATUS'], x['LOKASI'])}">${esc(x['STATUS'] || '-')}</span> → ${esc(x['LOKASI'] || '-')}</div>${ex ? `<div class="mu" style="font-size:12px;margin-top:2px">${ex}</div>` : ''}</div>`; }).join('') || '<p class="mu">Data tidak ditemukan.</p>';
+    $('#hm').style.display = L.length > HN ? 'block' : 'none';
+  };
+  $('#hq').oninput = e => { HQ = e.target.value; HN = 40; draw(); };
+  $('#hj').onchange = e => { HJ = e.target.value; HN = 40; draw(); };
+  $('#hm').onclick = () => { HN += 40; draw(); };
+  draw(); status(D.length + ' log transaksi');
+}
+
+// ===== START =====
+try { user = JSON.parse(st.get('pm_user')); } catch (e) { user = null; }
+user && user.username ? start() : loginView();
+})();
+</script>
+</body>
+</html>
